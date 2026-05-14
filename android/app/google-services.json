@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "89933882229",
+    "project_id": "myclinic-c94b1",
+    "storage_bucket": "myclinic-c94b1.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:89933882229:android:966ffbaa7650363eb2693c",
+        "android_client_info": {
+          "package_name": "com.myclinicapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbku4ucOb4kcpv6K253Cy1tPtWCIWZhqM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,11 @@
+diff --git a/node_modules/react-native-user-avatar/src/helpers.js b/node_modules/react-native-user-avatar/src/helpers.js
+index 0620721..46ecfea 100644
+--- a/node_modules/react-native-user-avatar/src/helpers.js
++++ b/node_modules/react-native-user-avatar/src/helpers.js
+@@ -1,6 +1,5 @@
+ import {Platform} from 'react-native';
+ import initials from 'initials';
+-import fetch from 'node-fetch';
+ 
+ export const abbr = (name, noUpperCase) => {
+   let abbr = initials(name, noUpperCase);

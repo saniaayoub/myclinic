@@ -1,0 +1,102 @@
+diff --git a/node_modules/react-native-worklets/RNWorklets.podspec b/node_modules/react-native-worklets/RNWorklets.podspec
+index d658b49..4122d5b 100644
+--- a/node_modules/react-native-worklets/RNWorklets.podspec
++++ b/node_modules/react-native-worklets/RNWorklets.podspec
+@@ -71,6 +71,7 @@ Pod::Spec.new do |s|
+       '"$(PODS_ROOT)/DoubleConversion"',
+       '"$(PODS_ROOT)/Headers/Private/React-Core"',
+       '"$(PODS_ROOT)/Headers/Private/Yoga"',
++      '"$(PODS_ROOT)/../build/Pods.build/$(CONFIGURATION)$(EFFECTIVE_PLATFORM_NAME)/ReactCodegen.build/DerivedSources/generated/source/codegen/out/build/generated/ios"',
+     ].join(' '),
+     "FRAMEWORK_SEARCH_PATHS" => '"${PODS_CONFIGURATION_BUILD_DIR}/React-hermes"',
+     "CLANG_CXX_LANGUAGE_STANDARD" => "c++20",
+diff --git a/node_modules/react-native-worklets/apple/rnworklets/rnworklets.h b/node_modules/react-native-worklets/apple/rnworklets/rnworklets.h
+new file mode 100644
+index 0000000..fc8a475
+--- /dev/null
++++ b/node_modules/react-native-worklets/apple/rnworklets/rnworklets.h
+@@ -0,0 +1,13 @@
++#pragma once
++
++#import <RNWorkletsSpec/RNWorkletsSpec.h>
++
++// Alias the protocol to match what WorkletsModule expects
++@protocol NativeWorkletsModuleSpec <NativeWorkletsSpec>
++- (NSNumber *)installTurboModule; // Keep the original method requirement if needed, or just rely on NativeWorkletsSpec
++@end
++
++// Alias the C++ class to match what the linker expects
++namespace facebook::react {
++  using NativeWorkletsModuleSpecJSI = NativeWorkletsSpecJSI;
++}
+diff --git a/node_modules/react-native-worklets/apple/worklets/apple/WorkletsModule.mm b/node_modules/react-native-worklets/apple/worklets/apple/WorkletsModule.mm
+index 66fa245..1ae8da4 100644
+--- a/node_modules/react-native-worklets/apple/worklets/apple/WorkletsModule.mm
++++ b/node_modules/react-native-worklets/apple/worklets/apple/WorkletsModule.mm
+@@ -92,6 +92,11 @@ - (void)checkBridgeless
+   return @YES;
+ }
+ 
++RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install)
++{
++  return [self installTurboModule];
++}
++
+ - (void)invalidate
+ {
+   AssertTurboModuleManagerQueue();
+diff --git a/node_modules/react-native-worklets/src/WorkletsModule/NativeWorklets.native.ts b/node_modules/react-native-worklets/src/WorkletsModule/NativeWorklets.native.ts
+index 9a12fad..9872912 100644
+--- a/node_modules/react-native-worklets/src/WorkletsModule/NativeWorklets.native.ts
++++ b/node_modules/react-native-worklets/src/WorkletsModule/NativeWorklets.native.ts
+@@ -20,23 +20,29 @@ class NativeWorklets implements IWorkletsModule {
+   #serializableFalse: SerializableRef<boolean>;
+ 
+   constructor() {
+-    globalThis._WORKLETS_VERSION_JS = jsVersion;
++    const globalThisAny = globalThis as any;
++    const globalAny = global as any;
++    globalThisAny._WORKLETS_VERSION_JS = jsVersion;
+     if (
+-      global.__workletsModuleProxy === undefined &&
+-      globalThis.__RUNTIME_KIND === RuntimeKind.ReactNative
++      globalAny.__workletsModuleProxy === undefined &&
++      globalThisAny.__RUNTIME_KIND === RuntimeKind.ReactNative
+     ) {
+-      WorkletsTurboModule?.installTurboModule();
++      if (WorkletsTurboModule?.installTurboModule) {
++        WorkletsTurboModule.installTurboModule();
++      } else {
++        WorkletsTurboModule?.install?.();
++      }
+     }
+-    if (global.__workletsModuleProxy === undefined) {
++    if (globalAny.__workletsModuleProxy === undefined) {
+       throw new WorkletsError(
+         `Native part of Worklets doesn't seem to be initialized.
+ See https://docs.swmansion.com/react-native-worklets/docs/guides/troubleshooting#native-part-of-worklets-doesnt-seem-to-be-initialized for more details.`
+       );
+     }
+-    if (__DEV__ && globalThis.__RUNTIME_KIND === RuntimeKind.ReactNative) {
++    if (__DEV__ && globalThisAny.__RUNTIME_KIND === RuntimeKind.ReactNative) {
+       checkCppVersion();
+     }
+-    this.#workletsModuleProxy = global.__workletsModuleProxy;
++    this.#workletsModuleProxy = globalAny.__workletsModuleProxy;
+     this.#serializableNull = this.#workletsModuleProxy.createSerializableNull();
+     this.#serializableUndefined =
+       this.#workletsModuleProxy.createSerializableUndefined();
+diff --git a/node_modules/react-native-worklets/src/specs/NativeWorkletsModule.ts b/node_modules/react-native-worklets/src/specs/NativeWorkletsModule.ts
+index 4a5d6ad..41f1806 100644
+--- a/node_modules/react-native-worklets/src/specs/NativeWorkletsModule.ts
++++ b/node_modules/react-native-worklets/src/specs/NativeWorkletsModule.ts
+@@ -3,7 +3,8 @@
+ import { type TurboModule, TurboModuleRegistry } from 'react-native';
+ 
+ export interface Spec extends TurboModule {
+-  installTurboModule: () => boolean;
++  installTurboModule?: () => boolean;
++  install?: () => boolean;
+ }
+ 
+ export default TurboModuleRegistry.get<Spec>('WorkletsModule');

@@ -1,0 +1,10 @@
+const JSON=[
+    {
+        onBoarding: {
+            login:{
+    
+            }
+        }
+    }
+  
+]
